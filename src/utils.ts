@@ -12,6 +12,96 @@ interface TreeNode {
 	children: TreeNode[];
 }
 
+export type CanvasDirection = 'top' | 'bottom' | 'left' | 'right';
+
+export interface CanvasRect {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+export function getDirectionEdgeSides(direction: CanvasDirection): { fromSide: CanvasDirection; toSide: CanvasDirection } {
+	switch (direction) {
+		case 'right':
+			return { fromSide: 'right', toSide: 'left' };
+		case 'left':
+			return { fromSide: 'left', toSide: 'right' };
+		case 'top':
+			return { fromSide: 'top', toSide: 'bottom' };
+		case 'bottom':
+			return { fromSide: 'bottom', toSide: 'top' };
+	}
+}
+
+export function rectsOverlap(a: CanvasRect, b: CanvasRect, margin: number = 20): boolean {
+	return (
+		a.x < b.x + b.width + margin &&
+		a.x + a.width + margin > b.x &&
+		a.y < b.y + b.height + margin &&
+		a.y + a.height + margin > b.y
+	);
+}
+
+export function findNonOverlappingPosition(
+	baseRect: CanvasRect,
+	existingRects: CanvasRect[],
+	direction: CanvasDirection,
+	margin: number = 20,
+): { x: number; y: number } {
+	const initialOverlaps = existingRects.some((r) => rectsOverlap(baseRect, r, margin));
+	if (!initialOverlaps) {
+		return { x: baseRect.x, y: baseRect.y };
+	}
+
+	const maxIterations = 50;
+
+	if (direction === 'left' || direction === 'right') {
+		let downY = baseRect.y;
+		let upY = baseRect.y;
+
+		for (let i = 0; i < maxIterations; i++) {
+			const downRect: CanvasRect = { ...baseRect, y: downY };
+			const downOverlaps = existingRects.filter((r) => rectsOverlap(downRect, r, margin));
+			if (downOverlaps.length === 0) {
+				return { x: baseRect.x, y: downY };
+			}
+			downY = Math.max(...downOverlaps.map((r) => r.y + r.height + margin));
+
+			const upRect: CanvasRect = { ...baseRect, y: upY };
+			const upOverlaps = existingRects.filter((r) => rectsOverlap(upRect, r, margin));
+			if (upOverlaps.length === 0) {
+				return { x: baseRect.x, y: upY };
+			}
+			upY = Math.min(...upOverlaps.map((r) => r.y - baseRect.height - margin));
+		}
+
+		return { x: baseRect.x, y: downY };
+	}
+
+	// top / bottom: shift along perpendicular x axis
+	let rightX = baseRect.x;
+	let leftX = baseRect.x;
+
+	for (let i = 0; i < maxIterations; i++) {
+		const rightRect: CanvasRect = { ...baseRect, x: rightX };
+		const rightOverlaps = existingRects.filter((r) => rectsOverlap(rightRect, r, margin));
+		if (rightOverlaps.length === 0) {
+			return { x: rightX, y: baseRect.y };
+		}
+		rightX = Math.max(...rightOverlaps.map((r) => r.x + r.width + margin));
+
+		const leftRect: CanvasRect = { ...baseRect, x: leftX };
+		const leftOverlaps = existingRects.filter((r) => rectsOverlap(leftRect, r, margin));
+		if (leftOverlaps.length === 0) {
+			return { x: leftX, y: baseRect.y };
+		}
+		leftX = Math.min(...leftOverlaps.map((r) => r.x - baseRect.width - margin));
+	}
+
+	return { x: rightX, y: baseRect.y };
+}
+
 export const random = (e: number) => {
 	let t = [];
 	for (let n = 0; n < e; n++) {

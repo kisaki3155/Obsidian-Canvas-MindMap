@@ -149,6 +149,15 @@ declare module 'obsidian' {
 		moveTo({x, y}: { x: number, y: number }): void;
 
 		render(): void;
+
+		isEditing?: boolean;
+		child?: any;
+		label?: string;
+		url?: string;
+
+		startEditing?: () => void;
+
+		setIsEditing?: (editing: boolean) => void;
 	}
 
 	interface CanvasTextNode extends CanvasNode {
@@ -182,6 +191,7 @@ declare module 'obsidian' {
 		};
 
 		from: {
+			side?: 'left' | 'right' | 'top' | 'bottom';
 			node: CanvasNode;
 		};
 
